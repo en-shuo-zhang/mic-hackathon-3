@@ -110,7 +110,9 @@ Challenge 3.14 (Yongtao Liu, ORNL) asks for a way to tell them apart inside the 
 Sections 2-4 connect our loop (`sampling.py`) to the challenge's simulator, `mexpsimu`. Section 5 adds four checks
 (`novelty.py`) that decide, measurement by measurement, whether an odd curve is new physics or an artifact.
 Sections 6-8 check the instrument itself (a tip that stays weak) and try the checks on the PTO data sets.
-**Sections 1-4 were prepared on 2026-12-14 and sections 5–8 on 2026-12-15**, after the challenges were released.
+Section 9 replays one low current trace with three hidden causes.
+Before kickoff we prepared the interface, sampler, plots and the first three local checks. The repeat and tip
+checks, validation and matched simulations were added during the event. See the README for contributions.
 
 Run the cells from top to bottom. No GPU is needed."""
 
@@ -357,6 +359,35 @@ def _finish(cells):
     return new_notebook(cells=cells, metadata=meta)
 
 
+MATCHED_INTRO = """## 9. Same low reading, three causes
+
+What if a local insulating patch, a single bad reading, and a failing tip all give *exactly the same* current curve?
+The simulator verifies equality of all 128 values at call 11, and of all ten preceding curves. The local and
+adaptive checks have the same 50-call budget. Only the adaptive version can revisit reference sites to check the instrument.
+
+Try seed 32400 for the first random start, 32407 for a missed patch, or 32408 for a delayed stop.
+Set gain to 0.7 to try a milder 30% loss. The end-of-scan labels can differ from what the controller believed at call 11.
+The published comparison uses 200 matched starts at gain 0.1. One example cannot estimate a detection rate."""
+
+MATCHED_CODE = """import three_causes_replay as matched
+importlib.reload(matched)
+seed, gain = 32400, 0.1
+rows = matched.trial((seed, "random"), gain=gain)
+print("Cause     Policy     log10(I)   Final label at 11    Warning    Stop    Calls")
+for r in rows:
+    print(f"{r['cause']:<10}{r['method']:<11}{r['log_current']:7.3f}    {r['final_decision']:<19}"
+          f"{str(r['warning'] or '–'):<11}{str(r['stop'] or '–'):<8}{r['calls']}")
+print("Control = no change. A warning alone keeps the observations. A stop removes the suspect batch.")"""
+
+
+def matched_cell():
+    # The notebook writes the simulator modules into its own working directory.
+    # Reuse the experiment code without the repository paths and batch runner.
+    source = (ROOT / "experiments" / "same_reading.py").read_text()
+    body = source[source.index("from twin import"):source.index('if __name__ == "__main__":')]
+    return new_code_cell("%%writefile three_causes_replay.py\nimport numpy as np\nfrom functools import lru_cache\n" + body.rstrip())
+
+
 def build_novelty():
     """notebooks/novelty_3_14.ipynb: challenge 3.14 on the mexpsimu simulator."""
     cells = [new_markdown_cell(NOVELTY_INTRO), new_markdown_cell("## 1. Set up"), new_code_cell(NOVELTY_INSTALL)]
@@ -371,6 +402,7 @@ def build_novelty():
         *_module_cells(("transfer.py",)), new_code_cell("import transfer, importlib\nimportlib.reload(transfer)"),
         new_code_cell(TIP_DEMO), new_markdown_cell("## 7. Transfer to cyclic PTO measurements"), new_code_cell(PTO_DEMO),
         new_markdown_cell(DRIFT_NOTE), new_code_cell(DRIFT_DEMO),
+        new_markdown_cell(MATCHED_INTRO), matched_cell(), new_code_cell(MATCHED_CODE),
     ]
     return _finish(cells)
 

@@ -351,18 +351,22 @@ def compare_checked(make_twin, property_fn, masks, strategies=STRATEGIES, seeds=
             table[setup, strategy] = _score(group, masks, checked=setup != "artifacts")
     for strategy in strategies:
         plain, checked = runs["artifacts"][strategy], runs["artifacts + checks"][strategy]
-        change = np.array([(c.rmse - p.rmse[-1]) / p.truth.std() for p, c in zip(plain, checked)])
+        delta = np.array([c.rmse - p.rmse[-1] for p, c in zip(plain, checked)])
+        scales = np.array([p.truth.std() for p in plain])
+        # A uniform target has no spatial variation to normalize by.
+        change = np.divide(delta, scales, out=np.full_like(delta, np.nan, dtype=float), where=scales > 0)
         table["artifacts + checks", strategy].update(
             change=float(change.mean()),
             change_se=float(change.std(ddof=1) / np.sqrt(len(change))) if len(change) > 1 else float("nan"),
-            better_in=int((change < 0).sum()))
+            better_in=int((delta < 0).sum()))
     return table, runs
 
 
 def _score(group, masks, checked):
     rmse = [r.rmse if checked else r.rmse[-1] for r in group]
+    scale = group[0].truth.std()
     row = {
-        "map_error_relative": float(np.mean(rmse) / group[0].truth.std()),
+        "map_error_relative": float(np.mean(rmse) / scale) if scale > 0 else float("nan"),
         "runs": len(group),
         "found": [sum(any(m[r, c] for r, c in run.measured) for run in group) for m in masks],
         "confirmed": None, "injected": 0, "caught": 0, "reached_model": 0, "false_alarms": 0, "neighbour_measurements": 0,

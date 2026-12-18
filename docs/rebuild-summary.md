@@ -13,6 +13,6 @@ This reruns the two scans, writes [the three-map figure](../results/summary-maps
 
 - After editing [the summary](summary-draft.md), run `python scripts/build_summary.py` to reuse both checked-in figures. This path only needs ReportLab and Pillow.
 - For the three maps alone, run `python scripts/summary_maps.py`. Both scans start with seed 0 and use spread sampling. A 90% loss starts at call 15. The script checks that the local run retains 36 affected readings, the fixed reference check stops at call 20 and its final fit excludes every affected reading.
-- The threshold chart comes from [the separate sweep](threshold.md). Run `python scripts/report_threshold.py` to redraw it from the existing CSV.
+- The matched-cause figure comes from [the paired trials](../experiments/README.md). Use `python experiments/figure.py` to redraw it from the saved CSV and the simulator recording.
 
-The PDF renderer follows the draft’s Markdown layout. Keep the title and byline first, use blank lines between paragraphs, and use four-column tables. The third section starts page two. The renderer stops if a page overflows. Review the rendered PDF after editing. The tables and captions are written in Markdown, so rerunning a benchmark does not update their numbers automatically.
+The PDF renderer follows the draft’s Markdown layout. Keep the title and byline first, use blank lines between paragraphs, and use four-column tables. The heading “When nearby readings agree for the wrong reason” starts page two. The renderer stops if a page overflows. Review the rendered PDF after editing. The tables and captions are written in Markdown, so rerunning a benchmark does not update their numbers automatically.

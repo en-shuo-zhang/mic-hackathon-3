@@ -1,14 +1,26 @@
 # When a weak signal follows the tip in conductive AFM
 
-**Something new, a one-time artifact, or a weak tip? Checks for an automated scan.**
+**A weak tip can make an entire neighborhood look like a discovery. How can an automated microscope tell?**
 
-Challenge 3.14 (novelty or artifact?) of Hack the Microscope 2026, ML for Microscopy Hackathon 3.
-Team: En-Shuo Zhang and Amine Ait Elamiri, University of Cincinnati.
+[Watch the 2:07 video](https://youtu.be/5uEEfLgv1oU) · [Two-page summary](docs/summary-draft.pdf) · [Interactive demo](https://tip-or-sample.amineaitelamiri.dev/) · [Poster](docs/Challenge-3.14-poster.pdf) · [Five-recording validation](experiments/validation/README.md) · [Notebook](notebooks/novelty_3_14.ipynb)
 
-An automated microscope chooses each measurement from the ones before it, so one bad reading can also send it to the wrong place
-next. When a reading looks odd, it can be something new in the sample, a one-time artifact, or a tip that has become weak. We add
-checks to the loop that tell these apart, and test them on the challenge's simulator,
-[mexpsimu](https://pypi.org/project/mexpsimu/0.1.1/), which plays back recorded scanning-probe measurements.
+En-Shuo Zhang and Amine Ait Elamiri · University of Cincinnati · Hack the Microscope 2026 · [Challenge 3.14](https://github.com/KalininGroup/2026_ML_for_Microscopy/blob/main/3.%20Active%20Experiment/3.14_Active%20Novelty%20Discovery%20vs.%20Quality%20Control/3.14_README.md)
+
+**Try it in 30 seconds.** Open [Tip or sample?](https://tip-or-sample.amineaitelamiri.dev/) and choose **Try the experiment**. Check the neighbors, then revisit the references. Make your call before the simulator reveals the cause. For offline use, download [the single HTML file](demo/index.html) and open it in a browser.
+
+## Same curve, different next move
+
+We gave an automated conductive atomic force microscope the **same 128-point curve** in three simulations. In one, the sample contained a small insulating patch. In another, only one measurement went wrong. In the third, the tip lost sensitivity. Even the preceding ten readings were identical. The next measurement matters.
+
+![Three replays of the same low curve. Neighbors, a repeat and visits to known sites lead to three different actions.](results/three-causes.gif)
+
+*An example from the first random start. All three scans read 2.46 pA. The neighbors separate the one-time error. An earlier site separates the insulating patch from a failing tip.* [Static figure](experiments/same_reading.png)
+
+The local checks treated the first weak reading as a possible discovery in **169 of 200** severe tip failures. Returning to known sites stopped all 200 scans and removed every one of those false labels from the final result. Both policies still flagged the same 169 of 200 planted patches. This is a controlled comparison on a single recording, with a 50-call limit. [See every run and the harder test](experiments/README.md).
+
+**The limit matters.** A global sample change looks just like a weak tip. When we tested a possible correction for a 30% drop, it improved 52 of 100 maps if the tip changed. If the entire sample changed, the very same correction made 98 of 100 maps worse. [Why we keep the warning](docs/gain-review.md).
+
+## What the other experiments show
 
 - **One odd reading:** in 400 simulated scans, our four checks caught 990 of the 1,076 artifacts we added (92%) and threw away 3 of
   18,924 normal curves. Our version of the closest earlier rule we found caught 20% to 21% on the same scans. The shape of the curve
@@ -20,7 +32,7 @@ checks to the loop that tell these apart, and test them on the challenge's simul
 - **An AI agent instead of fixed rules:** in 24 new scans an agent (Claude Sonnet 5.5) operated the simulated microscope itself. It caught 41
   of 42 artifacts of the five other kinds, our rules 18 of 35, and it threw away no real reading. The map is not clearly better.
 
-[Video (2 min)](https://youtu.be/5uEEfLgv1oU) · [Two-page summary](docs/summary-draft.pdf) · [Films for the video](results/video) · [Valency MCP (Bond) log](docs/valency-log.md)
+**Where the idea came from.** A [Valency MCP search](docs/valency-log.md) led us to Jiang et al.’s observation that a tip can stay weak. That prompted the reference check. The data come from [mexpsimu](https://pypi.org/project/mexpsimu/0.1.1/), which replays recorded measurements. All injected faults are simulated.
 
 **Jump to:** [Run it](#run-it) · [The four checks: results and limits](#challenge-314-novelty-or-artifact) ·
 [A tip that stays weak](#a-tip-that-stays-weak-notebook-sections-6-and-8) · [The AI agent](#an-ai-agent-at-the-microscope) ·
@@ -35,11 +47,14 @@ measurements. The weak readings are left out, but 20 measurements are too few to
 
 ## Run it
 
-**In Colab:** open [`notebooks/novelty_3_14.ipynb`](https://colab.research.google.com/github/en-shuo-zhang/mic-hackathon-3/blob/main/notebooks/novelty_3_14.ipynb)
-and run the cells from top to bottom. It installs the simulator itself; there is no data to download and no GPU is needed. It takes about
-two minutes (checked in Colab on 2026-12-15).
+**Poster.** [Print the PDF](docs/Challenge-3.14-poster.pdf) or [view the PNG](docs/Challenge-3.14-poster.png). To rebuild both files from the saved demo and matched scans, install uv and Poppler, then run `uv run scripts/build_poster.py` from the repository root.
 
-The notebook makes 6 runs per strategy. For the numbers in the table below, change `SEEDS = range(6)` at the top of section 4 to
+**Interactive replay.** Open `demo/index.html` locally. In *Compare scans*, try the delayed case or the missed reading. In *Claude replay*, step through scan 29 and compare the fourth reading with the fifteenth. In *Results*, open *What if the whole sample changes?* to score the same observations under two different explanations. [Demo and reproduction instructions](experiments/README.md#reproduce).
+
+**In Colab:** open [`notebooks/novelty_3_14.ipynb`](https://colab.research.google.com/github/en-shuo-zhang/mic-hackathon-3/blob/main/notebooks/novelty_3_14.ipynb)
+and run the cells from top to bottom. The notebook installs the simulator and runs on a CPU; there is no data to download.
+
+In section 9, change the seed or loss size to replay the three causes. Section 4 runs six scans per strategy. For the numbers in the table below, change `SEEDS = range(6)` at the top of section 4 to
 `SEEDS = range(100, 200)`; that takes roughly half an hour.
 
 **On your own computer** (Python 3.12 or 3.13):
@@ -50,6 +65,10 @@ python -m pytest
 python scripts/threshold_sweep.py     # the scans of the table below, at five thresholds (3 is ours); about two minutes
 python scripts/report_threshold.py    # the tables and the figure
 ```
+
+On Windows, set `PYTHONUTF8=1` first: some of the newer files are read as UTF-8. A few tests in `tests/test_paired_review.py` and
+`tests/test_quarantine.py` replay saved scans and compare the numbers digit for digit. They pass on the computer that recorded them. On our
+Windows computer three of them fail: the numbers differ in the last digits, and in one scan the stop comes one measurement later (36, not 35).
 
 Each page in `docs/` about an experiment ends with its own commands.
 
@@ -138,7 +157,7 @@ not catch it either. Sections 6 and 8 of the notebook test this; see the next pa
 The four checks look at one point at a time, so a tip that stays weak gets past them: every reading after the change
 is low, the neighbours agree, and the loop maps a low-current region that is not there. `src/transfer.py` adds a check
 of the instrument itself. Now and then the loop goes back to one of the two highest-current points among the first ten
-measurements. If the current has dropped at both, the tip has probably changed, not the sample. Each visit costs one measurement
+measurements. If both currents drop, a local patch alone is unlikely to explain the change. Each visit costs one measurement
 and is not used for the map. We tried two schedules:
 
 - **Every 8 measurements** (`ReferenceGuard`): if both points have lost more than half their current, the scan stops
@@ -170,17 +189,11 @@ and 36; 50 measurements per run, visits included ([details](docs/step.md)):
   average map error from 1.020 to 0.915 over 80 runs (lower in 41 of them) and caught 31 of the 37 drops larger than
   50% ([details](docs/transfer.md)).
 
-Limits: the weak tip is our own simplification, one factor on all currents. In Jiang et al. the weak tip needed a
-higher voltage before current flowed, which changes the shape of a curve, not only its size; we have not simulated
-that. The simulator replays recorded curves, so a visit gives the same curve up to the 5% we add: on a real
-microscope, visits vary more and false alarms are more likely. We assume the two points do not change and that the tip
-is healthy during the first ten measurements; if the whole sample changed, it would look like a weak tip. The two points are
-chosen for their high current, so they can lie inside a special region. Each one is only compared with its own first
-reading, so this matters only if that region itself changes during the scan.
+**What if the curve shifts sideways?** [Jiang et al.](https://www.mdpi.com/1996-1944/12/3/459) observed an abrupt increase in the voltage needed to reach a given current. We tested illustrative shifts on our own recording, adding noise to every curve. Without changing the monitor, we saw warnings in 0 of 100 unshifted controls, 45 of 100 scans at 50 mV and all 100 at 100 mV. The paper used a different voltage range. [All five settings](docs/voltage-shift.md) · [Try the shift under Results](demo/index.html)
 
-We did not correct the weak readings with the ratio measured at the two points. In our simulation the loss is one factor on all
-currents, so dividing by it would work by construction and show nothing. Whether one factor is enough for a real weak
-tip is a question for a real microscope.
+**What happens after a warning?** A warning keeps the readings. Only a stop removes a batch. [Rolling back past earlier warnings](docs/rollback.md) removes more weak readings but can cost real data. Our optional [gain correction study](docs/gain-review.md) also shows why we keep the original values. A global change in the sample can look identical to a weak tip.
+
+Reference sites are the two highest-current retained starting points. We assume they are stable and the first ten readings use a healthy tip. The measurements come from one recording with synthetic changes. Real repeats may vary more or alter the specimen.
 
 ### An AI agent at the microscope
 
@@ -204,6 +217,10 @@ loses 90% of its signal. Our fixed rules (four checks and adaptive visits) ran o
 - In 12 earlier scans the agents caught 21 of 32 of the other kinds (our rules 11 of 27). Some of them had not looked at the whole curve, so we
   added one line to the instructions and tested it on the 24 new scans.
 - Limits: one sample, a simulator, one AI model, and no single bad readings with a normal shape. [Details, instructions and all scans](docs/agent.md)
+
+**What if both saw the same curves?** The agent and rules visit different sites, so their full-scan denominators differ. Among the identical first ten readings in each scan, they excluded 19/19 and 16/19 injected artifacts respectively. Both kept all 221 other readings. This is a retrospective subset, and later evidence differed. [Matched audit](experiments/README.md#did-the-agent-and-the-rules-see-the-same-artifacts)
+
+**Which discoveries deserve another measurement?** We tested the [idea from our first 24 scans](experiments/review/README.md) on 168 fresh simulations across five recordings. Among the readings the controller called possible discoveries, a blind Claude review flagged **14/18** injected faults on the original conductive AFM recording and **9/11** on an independent one. It also flagged 7/191 and 3/64 candidates without an added fault. Ranking curves by their largest downward step found 13 and 7 faults at the same budgets. The small advantage came from two scans with simulated leaks and did not repeat in a [targeted follow-up](experiments/validation/challenge/README.md). Map improvement remains uncertain. We would keep the original measurements for review. [Full results and controls](experiments/validation/README.md)
 
 ### PTO data sets (notebook section 7)
 
@@ -287,6 +304,8 @@ The first version of the checks (shape, surprise and neighbours) was written tha
   The agents are Claude Sonnet 5.5.
 - Dec 17 (En-Shuo Zhang): one more film for the video, the AI agent (`results/video/agent.mp4`), with Claude Code.
 - Dec 17 (Amine Ait Elamiri): the [video](https://youtu.be/5uEEfLgv1oU): the voice track and the editing.
+- Dec 17 (Amine Ait Elamiri, with Codex): [three matched causes and stress tests](experiments/README.md), [gain correction study](docs/gain-review.md), [voltage shifts](docs/voltage-shift.md), [optional rollback](docs/rollback.md), comparison on shared agent readings, [interactive replay](demo/index.html) and updated summary. Narration generated with ElevenLabs (Martin). The replay uses stored decisions and simulator readings.
+- Dec 17 (Amine Ait Elamiri, with Codex): [blinded review of identical scans](experiments/review/README.md) and [validation on five recordings](experiments/validation/README.md), including the Ræder dataset and healthy controls. Claude Sonnet 5.5 supplied the judgments.
 
 ## Appendix: the STEM starter project
 
@@ -343,4 +362,7 @@ The code in this repository is under the [MIT License](LICENSE). The microscope 
   Nanoplasmonic Systems via Autonomous Experiments in Scanning Transmission Electron Microscopy", *Advanced Science* 9(36),
   2203422 (2022), [doi:10.1002/advs.202203422](https://doi.org/10.1002/advs.202203422), [arXiv:2108.03290](https://arxiv.org/abs/2108.03290).
 - Challenge 3.14 simulator and data: [mexpsimu](https://pypi.org/project/mexpsimu/) 0.1.1 by Yongtao Liu (MIT licence).
+- The second conductive AFM recording in `experiments/validation`: [trygvrad/RNN-on-C-AFM-data, version 1.0](https://doi.org/10.5281/zenodo.3349731)
+  on Zenodo, which lists its licence as "Other (Open)". The check downloads the recording when you run it; this repository holds only our results, not the recording.
 - `src/dkl.py` downloads one helper file from [NumPyro](https://github.com/pyro-ppl/numpyro) 0.20.0 (Apache 2.0) when it runs.
+- The offline demo embeds [Inter](https://rsms.me/inter/) under the [SIL Open Font License 1.1](scripts/assets/Inter-OFL.txt).

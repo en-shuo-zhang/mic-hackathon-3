@@ -128,10 +128,10 @@ def render_page(canvas, number, title, authors, blocks, scale):
 
 
 def build_pdf():
-    # Keep the local checks on page one and the persistent loss example on page two.
+    # Keep the matched experiment on page one and the persistent loss example on page two.
     blocks = re.split(r"\n\s*\n", SOURCE.read_text(encoding="utf-8").strip())
     title, authors = blocks[0].removeprefix("# "), blocks[1]
-    split = [i for i, b in enumerate(blocks) if b.startswith("## ")][2]
+    split = blocks.index("## When nearby readings agree for the wrong reason")
     output = BytesIO()
     canvas = Canvas(output, pagesize=(612, HEIGHT), invariant=True)
     canvas.setTitle(title)
